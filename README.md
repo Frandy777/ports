@@ -27,7 +27,13 @@ Requires **macOS 27+** (Apple Silicon) and **Xcode Command Line Tools**.
 ./build.sh --install
 ```
 
-This compiles `build/Ports.app`, installs it to `/Applications`, and launches it. Omit `--install` to build without installing.
+This compiles `build/Ports.app`, installs it to `/Applications`, and launches it. Use `./build.sh` to build only, or `./build.sh --dist` (`--zip` / `--dmg`) to package distributable archives.
+
+If you install a prebuilt archive that is ad-hoc signed and macOS Gatekeeper blocks it, clear the quarantine flag once:
+
+```bash
+xattr -cr /Applications/Ports.app
+```
 
 Once running, open the gear menu (`⚙`) at the bottom-left of the panel to enable **Launch at Login**.
 

@@ -27,7 +27,13 @@
 ./build.sh --install
 ```
 
-脚本会编译 `build/Ports.app`，安装到 `/Applications` 并启动；仅构建不安装则省略 `--install`。
+脚本会编译 `build/Ports.app`，安装到 `/Applications` 并启动；仅构建省略 `--install`，打包 `.zip` / `.dmg` 使用 `./build.sh --dist`（或单独传 `--zip` / `--dmg`）。
+
+若通过未公证的测试包安装时被 macOS Gatekeeper 拦截，清除一次隔离属性即可：
+
+```bash
+xattr -cr /Applications/Ports.app
+```
 
 首次运行后，可在面板左下角齿轮菜单（`⚙`）中开启 **Launch at Login**。
 

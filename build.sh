@@ -3,14 +3,17 @@
 # Builds Ports.app. There is no Xcode project: SwiftPM compiles the binary and
 # this script assembles the bundle around it.
 #
-#   ./build.sh              build ./build/Ports.app
-#   ./build.sh --install    build, then move it into /Applications and launch it
+#   ./build.sh                  build ./build/Ports.app
+#   ./build.sh --install        build, move into /Applications, and launch
+#   ./build.sh --zip            build and package ./build/Ports-<ver>-arm64.zip
+#   ./build.sh --dmg            build and package ./build/Ports-<ver>-arm64.dmg
+#   ./build.sh --dist           build and package both .zip and .dmg
+#   ./build.sh --version 0.0.2  override CFBundleShortVersionString (default: git tag or 0.0.1)
 #
 set -euo pipefail
 
 APP_NAME="Ports"
 BUNDLE_ID="com.frandiex.ports"
-VERSION="1.0.0"
 MIN_MACOS="27.0"
 
 cd "$(dirname "$0")"
@@ -18,12 +21,26 @@ ROOT="$PWD"
 BUILD_DIR="$ROOT/build"
 APP="$BUILD_DIR/$APP_NAME.app"
 
+DEFAULT_VERSION="$(git describe --tags --exact-match 2>/dev/null | sed 's/^v//' || true)"
+VERSION="${DEFAULT_VERSION:-0.0.1}"
+
 INSTALL=0
-for arg in "$@"; do
-  case "$arg" in
+MAKE_ZIP=0
+MAKE_DMG=0
+while [ "$#" -gt 0 ]; do
+  case "$1" in
     --install) INSTALL=1 ;;
-    *) echo "unknown option: $arg" >&2; exit 1 ;;
+    --zip)     MAKE_ZIP=1 ;;
+    --dmg)     MAKE_DMG=1 ;;
+    --dist)    MAKE_ZIP=1; MAKE_DMG=1 ;;
+    --version)
+      [ "$#" -ge 2 ] || { echo "missing value for --version" >&2; exit 1; }
+      VERSION="$2"
+      shift
+      ;;
+    *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
+  shift
 done
 
 step() { printf '\033[1;34m==>\033[0m %s\n' "$1"; }
@@ -65,6 +82,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 	<key>CFBundleShortVersionString</key>         <string>$VERSION</string>
 	<key>CFBundleVersion</key>                    <string>$VERSION</string>
 	<key>CFBundleIconFile</key>                   <string>AppIcon</string>
+	<key>LSApplicationCategoryType</key>          <string>public.app-category.developer-tools</string>
 	<key>LSMinimumSystemVersion</key>             <string>$MIN_MACOS</string>
 	<key>NSHumanReadableCopyright</key>           <string>Ports — dev servers in your menu bar.</string>
 	<!-- Menu bar only: no Dock tile, no windows. -->
@@ -127,7 +145,39 @@ rm -rf "$ICONSET"
 step "Signing (ad-hoc)"
 codesign --force --sign - --identifier "$BUNDLE_ID" "$APP" 2>/dev/null
 
-step "Built $APP"
+step "Built $APP (v$VERSION)"
+
+# ---------------------------------------------------------------- package ---
+ARCHIVE_BASE="$BUILD_DIR/$APP_NAME-$VERSION-arm64"
+
+if [ "$MAKE_ZIP" -eq 1 ]; then
+  ZIP_PATH="$ARCHIVE_BASE.zip"
+  step "Packaging $(basename "$ZIP_PATH")"
+  rm -f "$ZIP_PATH"
+  ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP_PATH"
+fi
+
+if [ "$MAKE_DMG" -eq 1 ]; then
+  DMG_PATH="$ARCHIVE_BASE.dmg"
+  DMG_STAGE="$BUILD_DIR/dmg-stage"
+  step "Packaging $(basename "$DMG_PATH")"
+  rm -rf "$DMG_STAGE" "$DMG_PATH"
+  mkdir -p "$DMG_STAGE"
+  ditto "$APP" "$DMG_STAGE/$APP_NAME.app"
+  ln -s /Applications "$DMG_STAGE/Applications"
+  hdiutil create \
+    -volname "$APP_NAME" \
+    -srcfolder "$DMG_STAGE" \
+    -ov \
+    -format UDZO \
+    "$DMG_PATH" > /dev/null
+  rm -rf "$DMG_STAGE"
+fi
+
+if [ "$MAKE_ZIP" -eq 1 ] || [ "$MAKE_DMG" -eq 1 ]; then
+  printf '    Note: ad-hoc signed build. If Gatekeeper blocks it on another Mac, run:\n'
+  printf '          xattr -cr /Applications/%s.app\n' "$APP_NAME"
+fi
 
 if [ "$INSTALL" -eq 1 ]; then
   step "Installing to /Applications"
