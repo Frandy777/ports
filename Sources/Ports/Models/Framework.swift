@@ -1,15 +1,17 @@
 import SwiftUI
 
-/// Distinguishes development servers from AI coding agent processes so the
-/// panel can group them into separate sections.
+/// Groups listening processes into the three panel sections:
+/// development servers, local infrastructure/inference services, and AI agents.
 enum ServerCategory: String, CaseIterable, Hashable, Sendable {
     case devServer = "dev"
-    case agentServer = "agent"
+    case service = "service"
+    case agent = "agent"
 
     var title: String {
         switch self {
-        case .devServer: "Dev Servers"
-        case .agentServer: "Agent Servers"
+        case .devServer: "Dev Server"
+        case .service: "Services"
+        case .agent: "Agent"
         }
     }
 }
@@ -28,16 +30,20 @@ enum Framework: String, CaseIterable, Sendable {
     case rails, laravel, spring
     // Go / Rust
     case gin, echo, fiber, go, rust
-    // Infrastructure a dev machine usually runs alongside the app
-    case docker, postgres, mysql, redis, mongo
+    // Infrastructure & local inference services
+    case docker, postgres, mysql, redis, mongo, omlx, unsloth
     // AI coding agents
     case codex, antigravity
     case unknown
 
     var category: ServerCategory {
         switch self {
-        case .codex, .antigravity: .agentServer
-        default: .devServer
+        case .docker, .postgres, .mysql, .redis, .mongo, .omlx, .unsloth:
+            .service
+        case .codex, .antigravity:
+            .agent
+        default:
+            .devServer
         }
     }
 
@@ -76,6 +82,8 @@ enum Framework: String, CaseIterable, Sendable {
         case .mysql: "MySQL"
         case .redis: "Redis"
         case .mongo: "MongoDB"
+        case .omlx: "oMLX"
+        case .unsloth: "Unsloth"
         case .codex: "Codex"
         case .antigravity: "Antigravity"
         case .unknown: "Server"
@@ -88,7 +96,7 @@ enum Framework: String, CaseIterable, Sendable {
     /// full name — the process is `postgres`, the logo is PostgreSQL's.
     var assetName: String? {
         switch self {
-        case .nextjs, .vite, .tanstack, .astro, .fastapi, .gin, .antigravity: rawValue
+        case .nextjs, .vite, .tanstack, .astro, .fastapi, .gin, .omlx, .unsloth, .antigravity: rawValue
         case .postgres: "postgresql"
         case .codex: "openai"
         default: nil
@@ -170,6 +178,8 @@ enum Framework: String, CaseIterable, Sendable {
         case .mysql: 0x4479A1
         case .redis: 0xFF4438
         case .mongo: 0x47A248
+        case .omlx: 0x000000
+        case .unsloth: 0x16B88A
         case .codex: 0x000000
         case .antigravity: 0x3186FF
         case .unknown: 0x8B949E
@@ -194,7 +204,7 @@ enum Framework: String, CaseIterable, Sendable {
     /// need one and stay on the adaptive plate with the rest.
     var logoBackdrop: Color? {
         switch self {
-        case .nextjs, .codex: Color(hex: 0xFAFAFA)
+        case .nextjs, .codex, .omlx: Color(hex: 0xFAFAFA)
         case .astro: Color(hex: 0x17191E)
         default: nil
         }

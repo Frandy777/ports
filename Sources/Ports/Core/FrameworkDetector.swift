@@ -72,6 +72,8 @@ enum FrameworkDetector {
         (.mysql,      ["mysqld"]),
         (.redis,      ["redis-server"]),
         (.mongo,      ["mongod"]),
+        (.omlx,       ["omlx-server", "omlx_server", "omlx serve", "/omlx ", "/omlx\""]),
+        (.unsloth,    ["unsloth_studio", "unsloth studio", "/.unsloth/", "/unsloth "]),
     ]
 
     private static func matchCommandLine(_ haystack: String) -> Framework? {
