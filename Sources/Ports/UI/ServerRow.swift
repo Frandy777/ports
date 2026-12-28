@@ -10,13 +10,16 @@ struct ServerRow: View {
     let isStopping: Bool
     let onStop: () -> Void
 
-    @State private var isHovering = false
+    @State private var isHoveringRow = false
+    @State private var isHoveringTrailing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var showStop: Bool { isHoveringTrailing || isStopping }
 
     var body: some View {
         // The open action and the stop action are siblings rather than nested
         // buttons, so each gets its own hit region and its own VoiceOver element.
-        HStack(spacing: 8) {
+        HStack(spacing: 4) {
             Button(action: open) {
                 HStack(spacing: 10) {
                     FrameworkChip(framework: server.framework)
@@ -34,8 +37,6 @@ struct ServerRow: View {
                     }
 
                     Spacer(minLength: 4)
-
-                    portBadge
                 }
                 .contentShape(.rect)
             }
@@ -44,23 +45,40 @@ struct ServerRow: View {
             .accessibilityLabel(accessibilityLabel)
             .accessibilityHint(server.url.map { "Opens \($0.absoluteString)" } ?? "")
 
-            StopButton(isStopping: isStopping, serverName: server.label, action: onStop)
-                // Kept in the layout at all times: hidden from the eye until the
-                // pointer arrives, but always reachable by VoiceOver.
-                .opacity(isHovering || isStopping ? 1 : 0)
+            // The port badge and stop button share the trailing slot so the
+            // row stays balanced at rest and swaps cleanly without shifting
+            // the text. Hovering this trailing zone (rather than the whole
+            // row) reveals the stop button.
+            ZStack(alignment: .trailing) {
+                portBadge
+                    .opacity(showStop ? 0 : 1)
+                    .accessibilityHidden(true)
+
+                StopButton(isStopping: isStopping, serverName: server.label, action: onStop)
+                    // Pull the padded hit target out by its optical inset so
+                    // the ✕ glyph itself lands on the same trailing margin as
+                    // the port badge and Quit below.
+                    .padding(.trailing, -StopButton.opticalInset)
+                    // Kept in the layout at all times: hidden from the eye until
+                    // the pointer arrives, but always reachable by VoiceOver.
+                    .opacity(showStop ? 1 : 0)
+                    .allowsHitTesting(showStop)
+            }
+            .padding(.leading, 4)
+            .padding(.trailing, Metrics.rowPadding)
+            .frame(maxHeight: .infinity)
+            .contentShape(.rect)
+            .animation(reduceMotion ? nil : .smooth(duration: 0.18), value: showStop)
+            .onHover { isHoveringTrailing = $0 }
         }
         .padding(.leading, Metrics.rowPadding)
-        // The stop glyph is smaller than its click target, so the trailing
-        // padding is pulled in by the difference — that lands the ✕ itself on
-        // the same margin as the refresh button above and Quit below.
-        .padding(.trailing, Metrics.rowPadding - StopButton.opticalInset)
         .frame(height: Self.height)
         .background {
             RoundedRectangle(cornerRadius: Metrics.corner, style: .continuous)
-                .fill(isHovering ? AnyShapeStyle(.quinary) : AnyShapeStyle(.clear))
+                .fill(isHoveringRow ? AnyShapeStyle(.quinary) : AnyShapeStyle(.clear))
         }
-        .animation(reduceMotion ? nil : .smooth(duration: 0.18), value: isHovering)
-        .onHover { isHovering = $0 }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.18), value: isHoveringRow)
+        .onHover { isHoveringRow = $0 }
         .help(server.commandLine)
         .contextMenu {
             if let url = server.url {
