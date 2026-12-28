@@ -37,6 +37,7 @@ struct PortsPanel: View {
                 }
 
                 Divider()
+                    .padding(.horizontal, Metrics.margin)
                 footer
             }
             .onGeometryChange(for: CGFloat.self) { proxy in
@@ -252,6 +253,10 @@ struct PortsPanel: View {
             .buttonStyle(.panelControl)
             .menuIndicator(.hidden)
             .fixedSize()
+            // SF Symbols carry ~1pt of horizontal sidebearing; pull the
+            // leading gear out by that much so its ink lines up with the
+            // section headers, row logos, and inset divider on `Metrics.margin`.
+            .padding(.leading, -1)
             .help("Settings")
 
             Button {
