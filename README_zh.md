@@ -1,9 +1,12 @@
 <div align="center">
 
+<img src="docs/icon.png" width="96" height="96" alt="Ports icon" />
+
 # Ports
 
 **监控本地服务的端口的菜单栏小工具**
 
+[![Release](https://img.shields.io/github/v/release/Frandy777/ports?include_prereleases&style=flat-square)](https://github.com/Frandy777/ports/releases)
 ![macOS 27+](https://img.shields.io/badge/macOS-27%2B%20(Apple%20Silicon)-000000?style=flat-square&logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-Native-F05138?style=flat-square&logo=swift&logoColor=white)
 ![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-2EA043?style=flat-square)
@@ -19,21 +22,29 @@
 - **打开** — 展示项目目录名、框架、端口与运行时长。点击即可在浏览器打开；右键支持复制 URL、在访达中显示项目目录或复制 PID。
 - **停止** — 悬停行尾端口徽章切换为停止按钮，按 `SIGTERM` → `SIGKILL` 结束服务，并连带清理 `npm run dev` 等包装进程。
 
-## 构建与安装
+## 安装
 
-需要 **macOS 27+**（Apple Silicon）与 **Xcode 命令行工具**。
+需要 **macOS 27+**（Apple Silicon）。
+
+### 直接下载
+
+前往 [GitHub Releases](https://github.com/Frandy777/ports/releases) 下载最新的 `.dmg` 或 `.zip`，将 `Ports.app` 拖入 `/Applications`。
+
+早期测试包为 ad-hoc 签名，首次打开若被 macOS Gatekeeper 拦截，运行一次即可：
+
+```bash
+xattr -cr /Applications/Ports.app
+```
+
+### 从源码构建
+
+需要 **Xcode 命令行工具**：
 
 ```bash
 ./build.sh --install
 ```
 
 脚本会编译 `build/Ports.app`，安装到 `/Applications` 并启动；仅构建省略 `--install`，打包 `.zip` / `.dmg` 使用 `./build.sh --dist`（或单独传 `--zip` / `--dmg`）。
-
-若通过未公证的测试包安装时被 macOS Gatekeeper 拦截，清除一次隔离属性即可：
-
-```bash
-xattr -cr /Applications/Ports.app
-```
 
 首次运行后，可在面板左下角齿轮菜单（`⚙`）中开启 **Launch at Login**。
 
