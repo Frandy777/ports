@@ -2,7 +2,7 @@
 
 ## Trademarks
 
-All product names, logos, and brand marks in this directory (including but not limited to Next.js, Vite, TanStack, Astro, FastAPI, Gin, PostgreSQL, OpenAI, Unsloth, etc.) are trademarks or registered trademarks of their respective owners.
+All product names, logos, and brand marks in this directory (including but not limited to Next.js, Vite, TanStack, Astro, Nuxt, NestJS, Bun, Python, FastAPI, Go, Gin, Rust, Docker, PostgreSQL, Redis, MongoDB, OpenAI, Unsloth, etc.) are trademarks or registered trademarks of their respective owners.
 
 They are included solely to identify locally running development servers and services, and are **not** covered by this project's MIT License. Their use does not imply any affiliation with or endorsement by the respective trademark holders.
 

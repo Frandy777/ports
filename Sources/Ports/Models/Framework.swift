@@ -96,8 +96,15 @@ enum Framework: String, CaseIterable, Sendable {
     /// full name — the process is `postgres`, the logo is PostgreSQL's.
     var assetName: String? {
         switch self {
-        case .nextjs, .vite, .tanstack, .astro, .fastapi, .gin, .omlx, .unsloth, .antigravity: rawValue
+        case .nextjs, .vite, .tanstack, .astro, .nuxt, .bun,
+             .fastapi, .python,
+             .gin, .go, .rust,
+             .docker, .redis, .omlx, .unsloth,
+             .antigravity:
+            rawValue
+        case .nest: "nestjs"
         case .postgres: "postgresql"
+        case .mongo: "mongodb"
         case .codex: "openai"
         default: nil
         }
@@ -111,32 +118,23 @@ enum Framework: String, CaseIterable, Sendable {
     /// Letters drawn in the chip when there is no bundled logo.
     var monogram: String {
         switch self {
-        case .nuxt: "N"
         case .remix: "R"
         case .sveltekit: "S"
         case .angular: "A"
         case .storybook: "SB"
         case .webpack: "W"
-        case .nest: "Ne"
         case .express: "Ex"
-        case .bun: "B"
         case .deno: "D"
         case .node: "JS"
         case .django: "Dj"
         case .flask: "Fl"
         case .gunicorn: "G"
-        case .python: "Py"
         case .rails: "Ra"
         case .laravel: "L"
         case .spring: "Sp"
         case .echo: "E"
         case .fiber: "Fi"
-        case .go: "Go"
-        case .rust: "Rs"
-        case .docker: "Dk"
         case .mysql: "My"
-        case .redis: "Rd"
-        case .mongo: "Mg"
         default: "•"
         }
     }
@@ -189,11 +187,11 @@ enum Framework: String, CaseIterable, Sendable {
     /// Brand colour, used for fallback monogram marks.
     var tint: Color { Color(hex: brand) }
 
-    /// Monochrome logos (`fill="currentColor"`) adapt to light and dark mode
-    /// via template rendering instead of sitting on a fixed backdrop plate.
+    /// Monochrome logos adapt to light and dark mode via template rendering
+    /// instead of sitting on a fixed backdrop plate.
     var usesTemplateRendering: Bool {
         switch self {
-        case .codex, .omlx: true
+        case .rust, .docker, .mongo, .codex, .omlx: true
         default: false
         }
     }
