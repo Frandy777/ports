@@ -23,6 +23,10 @@ struct ServerRow: View {
             Button(action: open) {
                 HStack(spacing: 10) {
                     FrameworkChip(framework: server.framework)
+                        // Compensate for the font line-box headroom above the
+                        // primary label so the bare logo sits on the optical
+                        // centre of the two-line text stack.
+                        .offset(y: 1)
 
                     VStack(alignment: .leading, spacing: 1) {
                         Text(server.label)

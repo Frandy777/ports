@@ -21,10 +21,6 @@ enum Metrics {
     /// Rounding for the row highlight and other app-drawn plates.
     static let corner: CGFloat = 7
 
-    /// macOS rounds app icons on a superellipse at roughly 22.4% of the tile,
-    /// so a logo chip reads as an icon rather than a rounded box.
-    static func iconCorner(for size: CGFloat) -> CGFloat { size * 0.2237 }
-
     /// Smallest comfortable click target on macOS, per the HIG's control-size
     /// table. Glyphs may be smaller; the target may not.
     static let minimumTarget: CGFloat = 20
