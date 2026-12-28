@@ -15,7 +15,7 @@ struct PortsPanel: View {
 
     private static let rowSpacing: CGFloat = 2
     private static let sectionHeaderHeight: CGFloat = 22
-    private static let sectionDividerHeight: CGFloat = 9
+    private static let sectionSpacing: CGFloat = 8
     /// Breathing room below the menu bar and above the Dock / screen edge so
     /// the panel stays comfortably inside `NSScreen.visibleFrame`.
     private static let screenVerticalMargin: CGFloat = 24
@@ -123,7 +123,7 @@ struct PortsPanel: View {
     private var list: some View {
         let groups = sections
         let fixedOverhead = Metrics.listInset * 2
-            + CGFloat(max(groups.count - 1, 0)) * Self.sectionDividerHeight
+            + CGFloat(max(groups.count - 1, 0)) * Self.sectionSpacing
             + CGFloat(groups.count) * Self.sectionHeaderHeight
         let demands = groups.map(rowsHeight(for:))
         let allocatedHeights = Self.allocateSectionHeights(
@@ -137,13 +137,8 @@ struct PortsPanel: View {
                 let allocatedHeight = allocatedHeights[index]
                 let needsScroll = allocatedHeight < naturalHeight
 
-                if index > 0 {
-                    Divider()
-                        .padding(.horizontal, Metrics.margin)
-                        .padding(.vertical, 4)
-                }
-
                 sectionHeader(group.category.title, count: group.servers.count)
+                    .padding(.top, index > 0 ? Self.sectionSpacing : 0)
 
                 ScrollView(.vertical) {
                     LazyVStack(alignment: .leading, spacing: 0) {
