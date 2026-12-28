@@ -84,7 +84,7 @@ rm -rf "$CATALOG"
 mkdir -p "$CATALOG"
 printf '{"info":{"author":"ports","version":1}}' > "$CATALOG/Contents.json"
 
-for svg in "$ROOT"/Assets/*.svg; do
+while IFS= read -r svg; do
   name="$(basename "$svg" .svg)"
   mkdir -p "$CATALOG/$name.imageset"
   if grep -q '<filter' "$svg"; then
@@ -107,7 +107,7 @@ JSON
 }
 JSON
   fi
-done
+done < <(find "$ROOT/Assets" -type f -name '*.svg' | sort)
 
 xcrun actool "$CATALOG" \
   --compile "$APP/Contents/Resources" \
