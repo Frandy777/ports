@@ -52,7 +52,7 @@ enum FrameworkDetector {
         (.nextjs,     ["next-server", "next-router-worker", "node_modules/next/", "/.bin/next ", "/.bin/next\"", "/next/dist/bin/next"]),
         (.tanstack,   ["@tanstack/", "tanstack-start", "/.bin/tanstack"]),
         (.astro,      ["/.bin/astro", "node_modules/astro/", "astro/dist/cli"]),
-        (.nuxt,       ["/.bin/nuxt", "nuxt/bin/nuxt", "/.bin/nuxi", "nuxi dev"]),
+        (.nuxt,       ["/.bin/nuxt", "nuxt/bin/nuxt", "/.bin/nuxi", "nuxi dev", "nuxi preview"]),
         (.sveltekit,  ["svelte-kit", "@sveltejs/kit"]),
         (.remix,      ["remix-serve", "@remix-run/"]),
         (.angular,    ["@angular/cli", "/.bin/ng ", "ng serve"]),
@@ -163,9 +163,10 @@ final class ProjectIndex: @unchecked Sendable {
         let rules: [(Framework, [String])] = [
             (.nextjs, ["next.config.js", "next.config.ts", "next.config.mjs", "next.config.cjs"]),
             (.astro, ["astro.config.mjs", "astro.config.ts", "astro.config.js"]),
-            (.nuxt, ["nuxt.config.ts", "nuxt.config.js"]),
+            (.nuxt, ["nuxt.config.ts", "nuxt.config.js", "nuxt.config.mjs"]),
             (.sveltekit, ["svelte.config.js", "svelte.config.ts"]),
             (.angular, ["angular.json"]),
+            (.nest, ["nest-cli.json"]),
             (.laravel, ["artisan"]),
         ]
         for (framework, candidates) in rules where candidates.contains(where: names.contains) {
