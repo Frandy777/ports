@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The header and footer controls.
+/// The footer controls.
 ///
 /// `.accessoryBar` was the obvious stock choice, but on macOS 26 it floats a
 /// full rounded plate under the pointer — far too much chrome for a 322pt

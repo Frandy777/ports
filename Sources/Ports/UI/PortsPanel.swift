@@ -2,7 +2,7 @@ import AppKit
 import ServiceManagement
 import SwiftUI
 
-/// The whole interface: a header, the running servers, and a thin footer.
+/// The whole interface: the running servers and a thin footer.
 ///
 /// Every control here is a stock SwiftUI one, and every font is one of the
 /// macOS built-in text styles, so the panel picks up the system's own metrics
@@ -21,9 +21,6 @@ struct PortsPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
-            Divider()
-
             if engine.servers.isEmpty {
                 emptyState
             } else {
@@ -48,51 +45,6 @@ struct PortsPanel: View {
     /// straight cut.
     private var motion: Animation? {
         reduceMotion ? nil : .smooth(duration: 0.22)
-    }
-
-    // MARK: - Header
-
-    @State private var refreshAngle: Double = 0
-
-    private var header: some View {
-        HStack(spacing: 6) {
-            Text("Ports")
-                .font(.headline)
-
-            if !engine.servers.isEmpty {
-                countBadge
-            }
-
-            Spacer(minLength: 8)
-
-            Button {
-                if !reduceMotion {
-                    withAnimation(.easeInOut(duration: 0.6)) { refreshAngle += 360 }
-                }
-                Task { await engine.refreshFromUserAction() }
-            } label: {
-                Label("Scan Again", systemImage: "arrow.clockwise")
-                    .labelStyle(.iconOnly)
-                    .rotationEffect(.degrees(refreshAngle))
-            }
-            .buttonStyle(.panelControl)
-            .help("Scan again")
-        }
-        .padding(.leading, Metrics.margin)
-        .padding(.trailing, Metrics.barPadding)
-        .padding(.vertical, 7)
-    }
-
-    private var countBadge: some View {
-        Text(engine.servers.count, format: .number)
-            .font(.caption.weight(.semibold))
-            .monospacedDigit()
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 1)
-            .background(.quaternary, in: .capsule)
-            .contentTransition(.numericText())
-            .accessibilityLabel("\(engine.servers.count) running")
     }
 
     // MARK: - List
@@ -221,8 +173,10 @@ struct PortsPanel: View {
 
     // MARK: - Footer
 
+    @State private var refreshAngle: Double = 0
+
     private var footer: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 2) {
             Menu {
                 Toggle("Launch at Login", isOn: launchAtLoginBinding)
                 Divider()
@@ -239,6 +193,19 @@ struct PortsPanel: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .help("Settings")
+
+            Button {
+                if !reduceMotion {
+                    withAnimation(.easeInOut(duration: 0.6)) { refreshAngle += 360 }
+                }
+                Task { await engine.refreshFromUserAction() }
+            } label: {
+                Label("Scan Again", systemImage: "arrow.clockwise")
+                    .labelStyle(.iconOnly)
+                    .rotationEffect(.degrees(refreshAngle))
+            }
+            .buttonStyle(.panelControl)
+            .help("Scan again")
 
             Spacer()
 

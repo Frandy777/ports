@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Shared geometry.
 ///
-/// One leading margin, so the header title, the row logos and the footer
+/// One leading margin, so the section headers, the row logos and the footer
 /// controls all sit on the same vertical line; one corner radius family for the
 /// surfaces the app draws itself. System controls keep their own shape — on
 /// macOS 26 that is Liquid Glass, and it is not ours to override.
