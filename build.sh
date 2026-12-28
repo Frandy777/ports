@@ -5,7 +5,6 @@
 #
 #   ./build.sh              build ./build/Ports.app
 #   ./build.sh --install    build, then move it into /Applications and launch it
-#   ./build.sh --arm64      skip the universal slice (faster while developing)
 #
 set -euo pipefail
 
@@ -20,11 +19,9 @@ BUILD_DIR="$ROOT/build"
 APP="$BUILD_DIR/$APP_NAME.app"
 
 INSTALL=0
-ARCH_FLAGS=(--arch arm64 --arch x86_64)
 for arg in "$@"; do
   case "$arg" in
     --install) INSTALL=1 ;;
-    --arm64)   ARCH_FLAGS=(--arch arm64) ;;
     *) echo "unknown option: $arg" >&2; exit 1 ;;
   esac
 done
@@ -42,8 +39,8 @@ SDK_VERSION="$(xcrun --show-sdk-version)"
 LINK_FLAGS=(-Xlinker -platform_version -Xlinker macos -Xlinker "$MIN_MACOS" -Xlinker "$SDK_VERSION")
 
 step "Compiling $APP_NAME (deployment $MIN_MACOS, SDK $SDK_VERSION)"
-swift build -c release "${ARCH_FLAGS[@]}" "${LINK_FLAGS[@]}"
-BIN_PATH="$(swift build -c release "${ARCH_FLAGS[@]}" "${LINK_FLAGS[@]}" --show-bin-path)/$APP_NAME"
+swift build -c release --arch arm64 "${LINK_FLAGS[@]}"
+BIN_PATH="$(swift build -c release --arch arm64 "${LINK_FLAGS[@]}" --show-bin-path)/$APP_NAME"
 [ -f "$BIN_PATH" ] || { echo "binary not found at $BIN_PATH" >&2; exit 1; }
 
 # ----------------------------------------------------------------- bundle ---
