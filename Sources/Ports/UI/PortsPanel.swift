@@ -16,8 +16,12 @@ struct PortsPanel: View {
     private static let rowSpacing: CGFloat = 2
     private static let sectionHeaderHeight: CGFloat = 22
     private static let sectionDividerHeight: CGFloat = 9
-    /// Roughly eight rows; past that the list scrolls.
-    private static let maxListHeight: CGFloat = 372
+    /// Breathing room below the menu bar and above the Dock / screen edge so
+    /// the panel stays comfortably inside `NSScreen.visibleFrame`.
+    private static let screenVerticalMargin: CGFloat = 24
+
+    @State private var screenVisibleHeight: CGFloat = WindowScreenObserver.fallbackVisibleHeight
+    @State private var chromeHeight: CGFloat = 33
 
     var body: some View {
         VStack(spacing: 0) {
@@ -27,14 +31,26 @@ struct PortsPanel: View {
                 list
             }
 
-            if let message = engine.errorMessage {
-                errorBanner(message)
-            }
+            VStack(spacing: 0) {
+                if let message = engine.errorMessage {
+                    errorBanner(message)
+                }
 
-            Divider()
-            footer
+                Divider()
+                footer
+            }
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height
+            } action: { height in
+                chromeHeight = height
+            }
         }
         .frame(width: 322)
+        .background(
+            WindowScreenObserver { height in
+                screenVisibleHeight = height
+            }
+        )
         .animation(motion, value: engine.servers)
         .animation(motion, value: engine.errorMessage)
         .onAppear { engine.panelAppeared() }
@@ -62,46 +78,95 @@ struct PortsPanel: View {
         }
     }
 
-    private var listHeight: CGFloat {
-        let groups = sections
-        var content = Metrics.listInset * 2
-        for (index, group) in groups.enumerated() {
-            if index > 0 { content += Self.sectionDividerHeight }
-            content += Self.sectionHeaderHeight
-            let count = CGFloat(group.servers.count)
-            content += count * ServerRow.height + count * Self.rowSpacing
+    private var maxListHeight: CGFloat {
+        max(120, screenVisibleHeight - Self.screenVerticalMargin - chromeHeight)
+    }
+
+    private func rowsHeight(for group: SectionGroup) -> CGFloat {
+        CGFloat(group.servers.count) * (ServerRow.height + Self.rowSpacing)
+    }
+
+    /// Distributes `budget` vertically across sections using water-filling:
+    /// sections that fit within their fair share keep their full height, and
+    /// leftover space flows to larger sections, which then scroll internally.
+    static func allocateSectionHeights(demands: [CGFloat], budget: CGFloat) -> [CGFloat] {
+        let available = max(budget, 0)
+        let totalDemand = demands.reduce(0, +)
+        guard totalDemand > available else { return demands }
+
+        var allocated = Array(repeating: CGFloat(0), count: demands.count)
+        var remainingBudget = available
+        var remainingIndices = Array(demands.indices)
+
+        while !remainingIndices.isEmpty {
+            let fairShare = remainingBudget / CGFloat(remainingIndices.count)
+            let fitting = remainingIndices.filter { demands[$0] <= fairShare }
+
+            if fitting.isEmpty {
+                let share = floor(fairShare)
+                for index in remainingIndices {
+                    allocated[index] = share
+                }
+                break
+            }
+
+            for index in fitting {
+                allocated[index] = demands[index]
+                remainingBudget -= demands[index]
+            }
+            remainingIndices.removeAll { demands[$0] <= fairShare }
         }
-        return min(content, Self.maxListHeight)
+
+        return allocated
     }
 
     private var list: some View {
         let groups = sections
-        return ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
-                    if index > 0 {
-                        Divider()
-                            .padding(.horizontal, Metrics.rowPadding)
-                            .padding(.vertical, 4)
-                    }
+        let fixedOverhead = Metrics.listInset * 2
+            + CGFloat(max(groups.count - 1, 0)) * Self.sectionDividerHeight
+            + CGFloat(groups.count) * Self.sectionHeaderHeight
+        let demands = groups.map(rowsHeight(for:))
+        let allocatedHeights = Self.allocateSectionHeights(
+            demands: demands,
+            budget: maxListHeight - fixedOverhead
+        )
 
-                    sectionHeader(group.category.title, count: group.servers.count)
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+                let naturalHeight = demands[index]
+                let allocatedHeight = allocatedHeights[index]
+                let needsScroll = allocatedHeight < naturalHeight
 
-                    ForEach(group.servers) { server in
-                        ServerRow(
-                            server: server,
-                            isStopping: engine.stopping.contains(server.id),
-                            onStop: { Task { await engine.stop(server) } }
-                        )
-                        .padding(.top, Self.rowSpacing)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -4)))
-                    }
+                if index > 0 {
+                    Divider()
+                        .padding(.horizontal, Metrics.margin)
+                        .padding(.vertical, 4)
                 }
+
+                sectionHeader(group.category.title, count: group.servers.count)
+
+                ScrollView(.vertical) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(group.servers) { server in
+                            ServerRow(
+                                server: server,
+                                isStopping: engine.stopping.contains(server.id),
+                                onStop: { Task { await engine.stop(server) } }
+                            )
+                            .padding(.top, Self.rowSpacing)
+                            .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -4)))
+                        }
+                    }
+                    .padding(.horizontal, Metrics.listInset)
+                }
+                .frame(height: allocatedHeight)
+                .scrollDisabled(!needsScroll)
+                .scrollIndicators(needsScroll ? .automatic : .hidden)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .padding(Metrics.listInset)
         }
-        .frame(height: listHeight)
-        .scrollBounceBehavior(.basedOnSize)
+        .padding(.vertical, Metrics.listInset)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("Running servers")
     }
 
@@ -117,7 +182,7 @@ struct PortsPanel: View {
                 .contentTransition(.numericText())
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, Metrics.rowPadding)
+        .padding(.horizontal, Metrics.margin)
         .frame(height: Self.sectionHeaderHeight)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
@@ -241,6 +306,95 @@ enum LoginItem {
             }
         } catch {
             NSLog("Ports: could not update login item — \(error.localizedDescription)")
+        }
+    }
+}
+
+/// Tracks the visible height of the screen currently hosting the panel,
+/// updating if the menu bar popover opens on another display or the Dock /
+/// screen geometry changes.
+private struct WindowScreenObserver: NSViewRepresentable {
+    static var fallbackVisibleHeight: CGFloat {
+        (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame.height ?? 800
+    }
+
+    var onVisibleHeightChange: (CGFloat) -> Void
+
+    func makeNSView(context: Context) -> ObserverView {
+        let view = ObserverView()
+        view.onVisibleHeightChange = onVisibleHeightChange
+        return view
+    }
+
+    func updateNSView(_ nsView: ObserverView, context: Context) {
+        nsView.onVisibleHeightChange = onVisibleHeightChange
+        nsView.reportCurrentHeight()
+    }
+
+    final class ObserverView: NSView {
+        var onVisibleHeightChange: ((CGFloat) -> Void)?
+        private var observers: [NSObjectProtocol] = []
+        private var lastReportedHeight: CGFloat?
+
+        deinit {
+            removeObservers()
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            removeObservers()
+
+            let center = NotificationCenter.default
+            if let window {
+                observers.append(
+                    center.addObserver(
+                        forName: NSWindow.didChangeScreenNotification,
+                        object: window,
+                        queue: .main
+                    ) { [weak self] _ in
+                        self?.reportCurrentHeight()
+                    }
+                )
+                observers.append(
+                    center.addObserver(
+                        forName: NSWindow.didBecomeKeyNotification,
+                        object: window,
+                        queue: .main
+                    ) { [weak self] _ in
+                        self?.reportCurrentHeight()
+                    }
+                )
+            }
+
+            observers.append(
+                center.addObserver(
+                    forName: NSApplication.didChangeScreenParametersNotification,
+                    object: nil,
+                    queue: .main
+                ) { [weak self] _ in
+                    self?.reportCurrentHeight()
+                }
+            )
+
+            reportCurrentHeight()
+        }
+
+        func reportCurrentHeight() {
+            let screen = window?.screen ?? NSScreen.main ?? NSScreen.screens.first
+            guard let height = screen?.visibleFrame.height else { return }
+            if let last = lastReportedHeight, abs(last - height) < 0.5 { return }
+            lastReportedHeight = height
+            DispatchQueue.main.async { [weak self] in
+                self?.onVisibleHeightChange?(height)
+            }
+        }
+
+        private func removeObservers() {
+            let center = NotificationCenter.default
+            for observer in observers {
+                center.removeObserver(observer)
+            }
+            observers.removeAll()
         }
     }
 }
