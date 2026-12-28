@@ -52,8 +52,8 @@ xattr -cr /Applications/Ports.app
 
 | 分组 | 框架与服务 |
 |---|---|
-| **Dev Server** | Next.js、Vite、TanStack、Astro、FastAPI、Gin |
-| **Services** | PostgreSQL、oMLX、Unsloth |
+| **Dev Server** | Next.js、Vite、TanStack、Astro、Nuxt、NestJS、Bun、Python、FastAPI、Go、Gin、Rust |
+| **Services** | Docker、PostgreSQL、Redis、MongoDB、oMLX、Unsloth |
 | **Agent** | Codex、Antigravity |
 
 ## 排查识别问题

@@ -52,8 +52,8 @@ Once running, open the gear menu (`⚙`) at the bottom-left of the panel to enab
 
 | Category | Frameworks & Services |
 |---|---|
-| **Dev Server** | Next.js, Vite, TanStack, Astro, FastAPI, Gin |
-| **Services** | PostgreSQL, oMLX, Unsloth |
+| **Dev Server** | Next.js, Vite, TanStack, Astro, Nuxt, NestJS, Bun, Python, FastAPI, Go, Gin, Rust |
+| **Services** | Docker, PostgreSQL, Redis, MongoDB, oMLX, Unsloth |
 | **Agent** | Codex, Antigravity |
 
 ## Troubleshooting
